@@ -61,23 +61,34 @@ Optional automatic reconnection (disabled by default) and connection-state event
 
 ## API Reference
 
-### AllenBradleyEipDriver
+### AllenBradleyEipDriver — Methods
 
 | Member | Description |
 |---|---|
 | `bool Connect(string host, int port = 44818, byte slot = 1)` | Establish TCP + CIP connection; `true` on success |
 | `void Disconnect()` | Disconnect and release resources (idempotent; `Dispose()` is equivalent) |
-| `bool IsConnected` | Connection state |
-| `DeviceInfo ControllerInfo` | Online device info (available after Connect) |
 | `bool LoadSymbolsFromPLC()` | Load the tag tree online |
 | `bool LoadSymbolsFromFile(string path)` | Load the tag tree from an `.acd` archive (`.acd` only) |
 | `List<SymbolNode> Browse(string symbolPath)` | Expand one level of the tree (`null` = top level; lazy loading) |
 | `List<SymbolNode> LoadAllSymbolicInfo()` | Fully expand and return all symbols |
 | `bool Read(List<string> tags, out List<PValue> values)` | Batch read |
+| `bool Read(string tag, int count, out List<PValue> values)` | Array / struct-array batch read |
 | `bool Write(string tag, PValue value)` | Single write (`PValue.Create(VarType.X, val)`; use a `.bit` suffix on the tag for bit writes) |
 | `bool Write(List<string> tags, List<PValue> values)` | Batch write |
+| `bool WriteByText(string tag, string text)` | Write by text, auto-parsed to the tag type |
+
+### AllenBradleyEipDriver — Properties
+
+| Member | Description |
+|---|---|
+| `bool IsConnected` | Connection state |
+| `DeviceInfo DeviceInformation` | Device info (available after Connect) |
 | `int LastErrorCode` / `string LastErrorText` | Per-instance result of the last operation |
-| Reconnect options / events | Automatic reconnection config and connection-lost / reconnecting / reconnected notifications (background thread; UI must marshal) |
+| `ILogger Logger` | Optional logging injection (NullLogger when unset) |
+| `LogLevel MinimumLogLevel` | Minimum log level forwarded to `Logger` |
+| `ReconnectOptions Reconnect` | Auto-reconnect config: `Enabled` / `MaxRetries` / `InitialDelayMs` / `MaxDelayMs` / `Multiplier` |
+| `int ReconnectAttempts` | Reconnect attempt counter |
+| Events `ConnectionLost` / `Reconnecting` / `Reconnected` | Reconnect notifications (background thread; UI must marshal) |
 
 ### SymbolNode (tree node / symbol)
 
