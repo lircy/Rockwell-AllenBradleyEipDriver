@@ -21,7 +21,7 @@ EtherNet/IP communication driver for Rockwell Allen-Bradley ControlLogix / Compa
 
 ```
 AllenBradleyEipDriver.sln                 Solution file
-├─ AllenBradleyEipDriver\Lib\             Prebuilt assemblies
+├─ Lib\                                   Prebuilt assemblies
 │  ├─ AllenBradleyEipDriver.dll           Driver library (namespace: AB_EIP_CONTROL_LOGIX_SERIES)
 │  └─ Net4x.Extensions.Logging.Abstractions.dll   ILogger abstraction dependency
 ├─ TestAllenBradleyEipDriver.Console\     Console demo
