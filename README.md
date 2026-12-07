@@ -98,6 +98,7 @@ Optional automatic reconnection (disabled by default) and connection-state event
 | `VarType Datatype` | Data type |
 | `bool IsContainer` | `true` for groups / structs / arrays that can be expanded further |
 | `AccessRight Access` | External access flag (members inherit from the owning tag) |
+| `string Comment` | Declaration comment; empty when none. Offline (`.acd`) it carries the tag-level / struct-member-level description stored in the project file; online it is always empty because the controller's symbol object exposes no description attribute |
 
 ### PValue value types
 
