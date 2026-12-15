@@ -76,6 +76,8 @@ Optional automatic reconnection (disabled by default) and connection-state event
 | `bool Write(string tag, PValue value)` | Single write (`PValue.Create(VarType.X, val)`; use a `.bit` suffix on the tag for bit writes) |
 | `bool Write(List<string> tags, List<PValue> values)` | Batch write |
 | `bool WriteByText(string tag, string text)` | Write by text, auto-parsed to the tag type |
+| `bool TryResolveSymbolType(string symbolPath, out VarType datatype)` | Data type by symbol path, straight from the loaded tree (no node to fetch first) |
+| `bool TryResolveSymbolNode(string symbolPath, out SymbolNode node)` | Node lookup by symbol path, straight from the loaded tree (index lookup, no walk): returns a plain value node identical to what `Browse` hands out, spelled the way the tree spells it; `false` + `null` when the tree is not loaded or the path is not in it, never throws |
 
 ### AllenBradleyEipDriver — Properties
 
@@ -97,6 +99,8 @@ Optional automatic reconnection (disabled by default) and connection-state event
 | `string Name` / `string SymbolPath` | Node name / full symbol path (e.g. `Program:MainProg1.local_bool1`, `ut11[0,0].userint1`) |
 | `VarType Datatype` | Data type |
 | `bool IsContainer` | `true` for groups / structs / arrays that can be expanded further |
+| `VarType ArrayDataType` | Element type, only meaningful when `Datatype == ARRAY` |
+| `int[] ArrayDims` / `int[] ArrayLowerBounds` | Per-dimension element count / first index of an array-name node, in declaration order and of equal length; `null` on every other node. Offline from the `.acd`, in the same packed shape as the elements the tree publishes (a BOOL array is DWORD-packed: 32 BOOLs = 1 DWORD element); online from the type object's `Lx/Ly/Lz`, indices always starting at 0. A host that composes `tag[i]` paths must use `ArrayLowerBounds` |
 | `AccessRight Access` | External access flag (members inherit from the owning tag) |
 | `string Comment` | Declaration comment; empty when none. Offline (`.acd`) it carries the tag-level / struct-member-level description stored in the project file; online it is always empty because the controller's symbol object exposes no description attribute |
 
@@ -111,6 +115,7 @@ Optional automatic reconnection (disabled by default) and connection-state event
 - Module tags: `Local:3:C.Data[0]` (whole reads are limited by the PLC; reading per member is recommended)
 - Bit addressing: `BOOL1.0` (numeric bit), `timer1.DN` (named bit); bit writes internally use Read-Modify-Write
 - STRING is expanded as struct members `s1.LEN` / `s1.DATA[n]`, and can also be read/written as a whole
+- Symbol paths are case-insensitive on every path surface (`Browse` parent path, `TryResolveSymbolType`, `TryResolveSymbolNode`, read / write / array read / whole-struct write); lookups report the tree's own spelling, and read/write normalize the caller's spelling to it before the request goes out
 
 ## Notes & Known Limitations
 
@@ -120,6 +125,8 @@ Optional automatic reconnection (disabled by default) and connection-state event
 4. When writing a BOOL tag, the driver writes a whole byte (PLC BOOL storage semantics); use the `.bit` suffix for bit operations.
 5. Thread safety: requests on a single connection are serialized internally; concurrent reads from multiple threads sharing one driver instance will be serialized — for throughput, prefer batch reads over multithreaded single reads.
 6. Reconnect events are raised on a background thread; WinForms/WPF subscribers must marshal back to the UI thread themselves.
+7. **BOOL arrays are presented as packed DWORD arrays** (the CIP storage view, not the Studio 5000 declared view): a `BOOL[64]` tag is stored and addressed by the PLC as `DWORD[2]`, so both online browse and the offline `.acd` tree show it as an `ARRAY` of `DWORD` (`ba[0]` / `ba[1]`). Individual bits are reached with the `.bit` suffix (`ba[0].0` .. `ba[1].31`); `ba[2]` / `ba[63]` are rejected with "Path destination unknown".
+8. **The symbol-tree index is keyed by the node's full path** (case-insensitive) instead of a 32-bit hash of it, so two different tags can no longer land on the same entry.
 
 ## References & Acknowledgements
 
